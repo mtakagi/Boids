@@ -3,6 +3,7 @@ using UnityEngine;
 public class Cube : MonoBehaviour
 {
     public Boids Boids { private get; set; }
+    public int Index { get; set; }
     public float SeparationDistance { private get; set; }
     public float AlignmentDistance { private get; set; }
     public float CohesionDistance { private get; set; }
@@ -12,18 +13,30 @@ public class Cube : MonoBehaviour
     public float WallAvoidanceCoefficient { private get; set; }
     public float SpaceScale { private get; set; }
     public float MaxSpeed { private get; set; }
-    private Vector3 Position => _transform.position;
-    private Vector3 Velocity { get; set; }
 
-    private Transform _transform;
+    private Vector3 Position
+    {
+        get => transformCache.position;
+        set => transformCache.position = value;
+    }
+
+    private Transform transformCache;
 
     private void Start()
     {
-        _transform = transform;
+        transformCache = transform;
     }
 
     private void Update()
     {
+        if (ReferenceEquals(Boids, null))
+        {
+            return;
+        }
+
+        var positions = Boids.CurrentPositions;
+        var velocities = Boids.CurrentVelocities;
+        var position = positions[Index];
         var separationSum = Vector3.zero;
         var alignmentSum = Vector3.zero;
         var cohesionSum = Vector3.zero;
@@ -31,16 +44,15 @@ public class Cube : MonoBehaviour
         var alignmentCount = 0;
         var cohesionCount = 0;
         var acceleration = Vector3.zero;
-        var position = Position;
 
-        foreach (var cube in Boids.Cubes)
+        for (var i = 0; i < positions.Length; i++)
         {
-            if (ReferenceEquals(cube, this))
+            if (Index == i)
             {
                 continue;
             }
 
-            var cubePosition = cube.Position;
+            var cubePosition = positions[i];
             var diff = position - cubePosition;
             var length = diff.magnitude;
 
@@ -52,7 +64,7 @@ public class Cube : MonoBehaviour
 
             if (length < AlignmentDistance)
             {
-                alignmentSum += cube.Velocity;
+                alignmentSum += velocities[i];
                 alignmentCount++;
             }
 
@@ -77,7 +89,7 @@ public class Cube : MonoBehaviour
 
         if (cohesionCount > 0)
         {
-            var meanPos =  cohesionSum / cohesionCount;
+            var meanPos = cohesionSum / cohesionCount;
             var toward = meanPos - position;
             acceleration += toward * CohesionCoefficient;
         }
@@ -92,10 +104,11 @@ public class Cube : MonoBehaviour
 
         acceleration += avoidance * WallAvoidanceCoefficient;
 
-        Velocity += acceleration * Time.deltaTime;
+        var velocity = velocities[Index];
 
-        Velocity = Vector3.ClampMagnitude(Velocity, MaxSpeed);
-
-        _transform.position += Velocity * Time.deltaTime;
+        velocity += acceleration * Time.deltaTime;
+        velocity = Vector3.ClampMagnitude(velocity, MaxSpeed);
+        Boids.NextVelocities[Index] = velocity;
+        Position += velocity * Time.deltaTime;
     }
 }
