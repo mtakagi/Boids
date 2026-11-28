@@ -31,15 +31,17 @@ public class Cube : MonoBehaviour
         var alignmentCount = 0;
         var cohesionCount = 0;
         var acceleration = Vector3.zero;
+        var position = Position;
 
         foreach (var cube in Boids.Cubes)
         {
-            if (cube == this)
+            if (ReferenceEquals(cube, this))
             {
                 continue;
             }
 
-            var diff = Position - cube.Position;
+            var cubePosition = cube.Position;
+            var diff = position - cubePosition;
             var length = diff.magnitude;
 
             if (length < SeparationDistance)
@@ -56,7 +58,7 @@ public class Cube : MonoBehaviour
 
             if (length < CohesionDistance)
             {
-                cohesionSum += cube.Position;
+                cohesionSum += cubePosition;
                 cohesionCount++;
             }
         }
@@ -76,17 +78,17 @@ public class Cube : MonoBehaviour
         if (cohesionCount > 0)
         {
             var meanPos =  cohesionSum / cohesionCount;
-            var toward = meanPos - Position;
+            var toward = meanPos - position;
             acceleration += toward * CohesionCoefficient;
         }
 
         var avoidance = Vector3.zero;
-        avoidance.x = (Position.x < -SpaceScale) ? avoidance.x + 1.0f : avoidance.x;
-        avoidance.x = (Position.x > SpaceScale) ? avoidance.x - 1.0f : avoidance.x;
-        avoidance.y = (Position.y < -SpaceScale) ? avoidance.y + 1.0f : avoidance.y;
-        avoidance.y = (Position.y > SpaceScale) ? avoidance.y - 1.0f : avoidance.y;
-        avoidance.z = (Position.z < -SpaceScale) ? avoidance.z + 1.0f : avoidance.z;
-        avoidance.z = (Position.z > SpaceScale) ? avoidance.z - 1.0f : avoidance.z;
+        avoidance.x = (position.x < -SpaceScale) ? avoidance.x + 1.0f : avoidance.x;
+        avoidance.x = (position.x > SpaceScale) ? avoidance.x - 1.0f : avoidance.x;
+        avoidance.y = (position.y < -SpaceScale) ? avoidance.y + 1.0f : avoidance.y;
+        avoidance.y = (position.y > SpaceScale) ? avoidance.y - 1.0f : avoidance.y;
+        avoidance.z = (position.z < -SpaceScale) ? avoidance.z + 1.0f : avoidance.z;
+        avoidance.z = (position.z > SpaceScale) ? avoidance.z - 1.0f : avoidance.z;
 
         acceleration += avoidance * WallAvoidanceCoefficient;
 
