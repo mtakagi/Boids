@@ -63,6 +63,14 @@ ECS 版と比べるときの基準値として残しています。
 |---|---|
 | ![Unity 6 の Boids](docs/images/unity6.png) | ![Unity 7 の Boids](docs/images/unity7.png) |
 
+## 参考文献
+
+Boids の実装にあたって参考にした資料です。
+
+- 武者拓也 著『[Unreal Engine 5で学ぶビジュアルエフェクト実装 基本機能からNiagara、シミュレーションまで](https://www.shoeisha.co.jp/book/detail/9784798182193)』翔泳社, 2023（ISBN 978-4-7981-8219-3）
+- ぷらずも「[【Unity】Boidsアルゴリズムを用いて魚の群集シミュレーションを実装する](https://elekibear.com/post/20240528_01_unity_boids)」都会のエレキベア, 2024-05-28
+- Mat Buckland 著, 松田晃一 訳『[実例で学ぶゲームAIプログラミング](https://www.oreilly.co.jp/books/9784873113395/)』オライリー・ジャパン, 2007（ISBN 978-4-87311-339-5）
+
 ## 実行方法
 
 1. Unity Hub で `Unity6/` または `Unity7/` を、表のバージョンの Unity で開きます。
