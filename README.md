@@ -32,6 +32,37 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 
 カメラは (0, 0, -160) から原点を向いていて、移動範囲全体が画面に入ります。
 
+## 計測結果（GameObject 版）
+
+どちらのプロジェクトも、まだ同じ GameObject 版の Boids です。
+そのためこの差は ECS によるものではなく、主にスクリプトの実行環境（Mono → CoreCLR）の違いによるものです。
+ECS 版と比べるときの基準値として残しています。
+
+| 項目 | Unity 6（6000.0.85f2） | Unity 7（7000.0.0a12） | 比較 |
+|---|---|---|---|
+| スクリプトの実行環境 | Mono 6.13 | .NET 10（CoreCLR） | |
+| フレームレート | 12.6 fps（79.4 ms/フレーム） | 18.5 fps（54.0 ms/フレーム） | 約 1.47 倍 |
+| `Cube.Update` 1000 体分の処理時間（平均） | 72.4 ms | 48.9 ms | 約 1.48 倍 |
+| それ以外の処理時間（差し引きの概算） | 約 7 ms | 約 5 ms | |
+
+- フレーム時間の 9 割以上が、全 Cube 同士を比べる O(N²) のスクリプト処理です。
+- **フレームレート**：Play 開始から 10 秒後に、20 秒ずつ 3 回計測した平均です（ばらつきは ±0.05 fps 以内）。
+- **`Cube.Update` の処理時間**：1000 体分の `Cube.Update` を直接呼んで Stopwatch で測りました。30 フレーム分を 3 回繰り返した平均です。
+
+### 計測条件
+
+- 2026-11-28 に計測
+- Editor の Play モードで計測（Player ビルドではないため、Editor 自体の処理も含む）
+- CPU：Intel Core Ultra 7 255H、GPU：NVIDIA GeForce RTX 4050 Laptop GPU
+- VSync オフ、フレームレートの上限なし、解像度 1280×720
+- 2 つの Editor が互いに影響しないよう、1 つずつ開いて計測
+
+### スクリーンショット（Play 開始から約 25 秒後）
+
+| Unity 6 | Unity 7 |
+|---|---|
+| ![Unity 6 の Boids](docs/images/unity6.png) | ![Unity 7 の Boids](docs/images/unity7.png) |
+
 ## 実行方法
 
 1. Unity Hub で `Unity6/` または `Unity7/` を、表のバージョンの Unity で開きます。
