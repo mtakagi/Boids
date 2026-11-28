@@ -1,0 +1,32 @@
+# Unity6/ と Unity7/ の両プロジェクトに適用する。
+# 改行は .gitattributes（eol=lf）と揃えて LF にする。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown は行末スペース 2 つが改行の意味を持つため削除しない
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+[*.{json,asmdef,asmref,inputactions,uss,uxml,xml,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Unity が書き出す YAML アセットはエディタで整形しない
+[*.{unity,prefab,asset,meta,mat,anim,controller,overrideController,physicMaterial,physicsMaterial2D,playable,mask,spriteatlas,spriteatlasv2,terrainlayer,mixer,lighting,preset,signal}]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset
+indent_size = unset
+
+# Windows 専用スクリプトは .gitattributes と同じく CRLF
+[*.{bat,cmd,ps1}]
+end_of_line = crlf

@@ -1,0 +1,73 @@
+# Unity6/ と Unity7/ の 2 プロジェクト用。
+# パターンは各プロジェクトの直下 (/*/...) に限定し、Assets 内の同名フォルダを誤って除外しないようにしている。
+
+# Unity が生成するフォルダ
+/*/[Ll]ibrary/
+/*/[Tt]emp/
+/*/[Oo]bj/
+/*/[Bb]uild/
+/*/[Bb]uilds/
+/*/[Ll]ogs/
+/*/[Uu]ser[Ss]ettings/
+/*/[Mm]emoryCaptures/
+/*/[Rr]ecordings/
+
+# 動作確認用のスクリーンショット
+/*/[Ss]creenshots/
+
+# Asset Store ツール
+/*/[Aa]ssets/AssetStoreTools*
+
+# Addressables のビルド成果物
+/*/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+
+# StreamingAssets 内の Addressables コピー
+/*/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/*/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# IDE / エディタが生成するファイル
+.vs/
+.vscode/
+.idea/
+.gradle/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+ExportedObj/
+.consulo/
+
+# メタファイルが Library 以外に作られるケース
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# クラッシュレポート
+sysinfo.txt
+
+# ビルド成果物
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Gradle の自動生成ファイル
+crashlytics-build.properties
+
+# Burst のデバッグ情報
+/*/[Aa]ssets/*_BurstDebugInformation_DoNotShip*
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
