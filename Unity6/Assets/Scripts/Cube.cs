@@ -1,7 +1,10 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public class Cube : MonoBehaviour
 {
+    private const float Epsilon = 1e-6f;
+
     public Boids Boids { private get; set; }
     public int Index { get; set; }
     public float SeparationDistance { private get; set; }
@@ -13,6 +16,7 @@ public class Cube : MonoBehaviour
     public float WallAvoidanceCoefficient { private get; set; }
     public float SpaceScale { private get; set; }
     public float MaxSpeed { private get; set; }
+    public float MinSpeed { private get; set; }
 
     private Vector3 Position
     {
@@ -54,11 +58,12 @@ public class Cube : MonoBehaviour
 
             var cubePosition = positions[i];
             var diff = position - cubePosition;
-            var length = diff.magnitude;
+            var sqrLength = diff.sqrMagnitude;
+            var length = Mathf.Sqrt(sqrLength);
 
-            if (length < SeparationDistance)
+            if (length < SeparationDistance && sqrLength > Epsilon)
             {
-                separationSum += diff;
+                separationSum += diff / sqrLength;
                 separationCount++;
             }
 
@@ -77,14 +82,13 @@ public class Cube : MonoBehaviour
 
         if (separationCount > 0)
         {
-            var meanSeparation = separationSum / separationCount;
-            acceleration += meanSeparation * SeparationCoefficient;
+            acceleration += separationSum * SeparationCoefficient;
         }
 
         if (alignmentCount > 0)
         {
             var meanVelocity = alignmentSum / alignmentCount;
-            acceleration += meanVelocity * AlignmentCoefficient;
+            acceleration += (meanVelocity - velocities[Index]) * AlignmentCoefficient;
         }
 
         if (cohesionCount > 0)
@@ -107,8 +111,25 @@ public class Cube : MonoBehaviour
         var velocity = velocities[Index];
 
         velocity += acceleration * Time.deltaTime;
-        velocity = Vector3.ClampMagnitude(velocity, MaxSpeed);
+        velocity = ClampSpeed(velocity, MaxSpeed, MinSpeed);
         Boids.NextVelocities[Index] = velocity;
         Position += velocity * Time.deltaTime;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector3 ClampSpeed(Vector3 velocity, float maxSpeed, float minSpeed)
+    {
+        var speed = velocity.magnitude;
+
+        if (speed > maxSpeed)
+        {
+            velocity *= maxSpeed / speed;
+        }
+        else if (speed < minSpeed && speed > Epsilon)
+        {
+            velocity *= minSpeed / speed;
+        }
+
+        return velocity;
     }
 }

@@ -15,6 +15,7 @@ public class Boids : MonoBehaviour
     [SerializeField] private float wallAvoidanceCoefficient = 250f;
     [SerializeField] private float spaceScale = 50f;
     [SerializeField] private float maxSpeed = 20f;
+    [SerializeField] private float minSpeed = 5f;
 
     private Transform[] transforms;
     internal Vector3[] CurrentPositions;
@@ -25,6 +26,8 @@ public class Boids : MonoBehaviour
     {
         var positions = new Vector3[count];
         var rotations = new[] { Quaternion.identity };
+
+        Random.InitState(12345);
 
         CurrentPositions = new Vector3[count];
         CurrentVelocities = new Vector3[count];
@@ -39,6 +42,8 @@ public class Boids : MonoBehaviour
 
             positions[i] = position;
             CurrentPositions[i] = position;
+            CurrentVelocities[i] = Random.onUnitSphere * minSpeed;
+            NextVelocities[i] = CurrentVelocities[i];
         }
 
         var cubes = await InstantiateAsync(cubePrefab, count, positions, rotations);
@@ -59,6 +64,7 @@ public class Boids : MonoBehaviour
             cube.WallAvoidanceCoefficient = wallAvoidanceCoefficient;
             cube.SpaceScale = spaceScale;
             cube.MaxSpeed = maxSpeed;
+            cube.MinSpeed = minSpeed;
             cube.Boids = this;
         }
     }
