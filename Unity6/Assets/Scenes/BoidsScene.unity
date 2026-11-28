@@ -153,13 +153,14 @@ MonoBehaviour:
   cubePrefab: {fileID: 3528001530267454492, guid: 19ae54cfaca14634593dd7cd1fb6bd87, type: 3}
   separationDistance: 3
   alignmentDistance: 10
-  cohesionDistance: 10
+  cohesionDistance: 8
   separationCoefficient: 15
-  alignmentCoefficient: 2
-  cohesionCoefficient: 0.8
-  wallAvoidanceCoefficient: 250
+  alignmentCoefficient: 3
+  cohesionCoefficient: 0.3
+  wallAvoidanceCoefficient: 150
   spaceScale: 50
   maxSpeed: 20
+  minSpeed: 10
 --- !u!4 &118124498
 Transform:
   m_ObjectHideFlags: 0
