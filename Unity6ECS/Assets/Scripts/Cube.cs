@@ -20,7 +20,7 @@ internal struct CubeJob : IJobParallelForTransform
     private float MaxSpeed { get; }
     private float MinSpeed { get; }
 
-    [ReadOnly] private readonly float deltaTime;
+    private readonly float deltaTime;
     [ReadOnly] private NativeArray<Vector3> positions;
     [WriteOnly] private NativeArray<Vector3> nextPositions;
     [ReadOnly] private NativeArray<Vector3> velocities;
