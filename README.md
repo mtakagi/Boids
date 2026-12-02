@@ -100,6 +100,35 @@ ECS 版と比べるときの基準値として残しています。
 |---|---|
 | ![Unity 6 の Boids](docs/images/unity6.png) | ![Unity 7 の Boids](docs/images/unity7.png) |
 
+## 計測結果（Job 版）
+
+Unity 6 の Job 版（`Unity6ECS/`）の結果です。同じ Unity 6 の GameObject 版と並べています。
+
+| 項目 | GameObject 版（Unity 6） | Job 版（Unity 6） |
+|---|---|---|
+| 処理の方法 | Mono、メインスレッドだけ | Job（`IJobParallelForTransform`）+ Burst、ワーカースレッド 15 本 |
+| フレームレート | 18.0 fps（55.4 ms/フレーム） | 310.7 fps（3.22 ms/フレーム） |
+| 1 フレーム分のスクリプト処理時間（平均） | 49.7 ms | 0.43 ms |
+
+- Job 版は、GameObject 版に比べてフレームレートが約 17 倍、スクリプト処理時間が約 115 倍速くなりました。Unity 7 の GameObject 版（156.7 fps、3.9 ms）と比べても、フレームレートで約 2 倍、スクリプト処理時間で約 9 倍速いです。
+- 3 回の計測値は、フレームレートが 298.3 / 315.6 / 318.1 fps、スクリプト処理時間が 0.451 / 0.433 / 0.415 ms です。
+- Job 版では、フレーム時間（3.2 ms）のうちスクリプト処理は 1 割強です。残りはレンダリングなど、スクリプト以外の処理です。
+- **Burst の効果**：Play 中に `Boids.Update` を同じフレームで 30 回続けて呼ぶと、Burst ありでは 1 回あたり約 0.4〜1.0 ms、Burst なし（Enable Compilation をオフ）では約 6.3〜6.9 ms でした。並列化だけでなく、Burst によって約 15 倍速くなっています。
+- 並列化と Burst のどちらがどれだけ効いているかは、ワーカースレッドの数を変えて測っていないので、分けられていません。
+
+### 計測方法と計測条件（Job 版）
+
+- 2026-12-03 に計測。PC と Editor の条件は、GameObject 版の「計測条件」と同じです（Game ビューは 1280×720）。
+- **フレームレート**：GameObject 版と同じく、Play 開始から 10 秒以上たってから、20 秒ずつ 3 回計測した平均です。
+- **スクリプト処理時間**：Job 版には `Cube.Update` がないので、`Boids.Update` を直接呼んで Stopwatch で測りました。ジョブのスケジュールから `Complete` までの時間で、1000 体分の計算がすべて含まれます。30 フレーム分を 3 回繰り返した平均です。
+- **Burst と Jobs の設定**：Player ビルドに近い状態にするため、次の設定で測りました。計測後は元の設定に戻しています。
+  - Burst：Enable Compilation オン、Safety Checks オフ、Synchronous Compilation オン
+  - Jobs Debugger：オフ
+  - Leak Detection：Enabled（毎フレームの確保はしていないので、影響は小さいと考えています（推測））
+- ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）：15
+- Burst（1.8.30）と Mathematics（1.3.2）は、ほかのパッケージの間接依存として入っていただけでした。バージョンが勝手に変わらないように、`Packages/manifest.json` に直接書いています。
+- Windows のスマート アプリ コントロールがオンだと、Burst が作る DLL の読み込みが止められ、ジョブは Burst なしで動きます（Editor.log に `blocked by a Windows code integrity policy` と出ます）。今回は、スマート アプリ コントロールをオフにして PC を再起動してから計測しました。
+
 ## 計測結果（Android、GameObject 版）
 
 同じ GameObject 版を Android 向けにビルドし、実機で計測しました。

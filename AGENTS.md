@@ -32,7 +32,14 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 ## 計測
 
 - 2 つの Editor が互いに影響しないよう、1 つずつ開いて計測する。
-- Editor の Play モードで、フレームレート（10 秒動かしてから 20 秒 × 3 回）と、1000 体分の `Cube.Update` を直接呼んだ処理時間（30 フレーム × 3 回）を測る。
+- Editor の Play モードで、フレームレート（10 秒動かしてから 20 秒 × 3 回）と、1 フレーム分のスクリプト処理時間（30 フレーム × 3 回）を測る。スクリプト処理時間は、次のものを直接呼んで Stopwatch で測る。
+  - GameObject 版（`Unity6/`、`Unity7/`）：`Boids.Update` と 1000 体分の `Cube.Update`
+  - Job 版（`Unity6ECS/`）：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
+- Job 版は、Burst の Enable Compilation と Synchronous Compilation をオン、Safety Checks と Jobs Debugger をオフにして測る（Player ビルドに近い状態にするため）。次の値も計測条件として記録する。
+  - Burst の設定（Enable Compilation、Safety Checks、Synchronous Compilation）、Jobs Debugger と Leak Detection の設定
+  - ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）
+- Burst と Jobs の設定は Editor 全体の設定なので、計測のために変えたら計測後に元に戻す。
+- Job 版を測る前に、Burst が実際に効いていることを確かめる。Editor.log に `blocked by a Windows code integrity policy` が出ていたら、Windows のスマート アプリ コントロールに Burst の DLL を止められていて、ジョブは Burst なしで動いている。
 - Editor をバックグラウンドで動かすために一時的に変えた設定（自動ティック、Run In Background）は、計測後に元に戻す。
 - 結果は README の「計測結果」に、計測条件と一緒に書く。原因は計測で確かめたことだけを書き、推測は推測と明記する。
 
