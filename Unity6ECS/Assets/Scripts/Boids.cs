@@ -21,16 +21,10 @@ public class Boids : MonoBehaviour
 
     private TransformAccessArray Positions { get; set; }
 
-    private Transform[] transforms;
-    private Vector3[] currentPositions;
-    private Vector3[] nextPositions;
-    private Vector3[] currentVelocities;
-    private Vector3[] nextVelocities;
-
-    private NativeArray<Vector3> currentPositionArray;
-    private NativeArray<Vector3> nextPositionArray;
-    private NativeArray<Vector3> currentVelocitiesArray;
-    private NativeArray<Vector3> nextVelocitiesArray;
+    private NativeArray<Vector3> currentPositions;
+    private NativeArray<Vector3> nextPositions;
+    private NativeArray<Vector3> currentVelocities;
+    private NativeArray<Vector3> nextVelocities;
 
     private GameObject[] cubes;
 
@@ -41,10 +35,10 @@ public class Boids : MonoBehaviour
 
         Random.InitState(12345);
 
-        currentPositions = new Vector3[count];
-        nextPositions = new Vector3[count];
-        currentVelocities = new Vector3[count];
-        nextVelocities = new Vector3[count];
+        currentPositions = new NativeArray<Vector3>(count, Allocator.Persistent);
+        nextPositions = new NativeArray<Vector3>(count, Allocator.Persistent);
+        currentVelocities = new NativeArray<Vector3>(count, Allocator.Persistent);
+        nextVelocities = new NativeArray<Vector3>(count, Allocator.Persistent);
 
         for (var i = 0; i < count; i++)
         {
@@ -55,14 +49,12 @@ public class Boids : MonoBehaviour
 
             positions[i] = position;
             currentPositions[i] = position;
-            nextPositions[i] = currentPositions[i];
             currentVelocities[i] = Random.onUnitSphere * minSpeed;
-            nextVelocities[i] = currentVelocities[i];
         }
 
         cubes = await InstantiateAsync(cubePrefab, count, positions, rotations);
 
-        transforms = new Transform[count];
+        var transforms = new Transform[count];
 
         for (var i = 0; i < count; i++)
         {
@@ -71,26 +63,21 @@ public class Boids : MonoBehaviour
         }
 
         Positions = new TransformAccessArray(transforms);
-
-        currentPositionArray = new NativeArray<Vector3>(currentPositions, Allocator.Persistent);
-        nextPositionArray = new NativeArray<Vector3>(nextPositions, Allocator.Persistent);
-        currentVelocitiesArray = new NativeArray<Vector3>(currentVelocities, Allocator.Persistent);
-        nextVelocitiesArray = new NativeArray<Vector3>(nextVelocities, Allocator.Persistent);
     }
 
     private void Update()
     {
-        if (transforms == null)
+        if (!Positions.isCreated)
         {
             return;
         }
 
         var job = new CubeJob(
             deltaTime: Time.deltaTime,
-            positions: currentPositionArray,
-            nextPositions: nextPositionArray,
-            velocities: currentVelocitiesArray,
-            nextVelocities: nextVelocitiesArray,
+            positions: currentPositions,
+            nextPositions: nextPositions,
+            velocities: currentVelocities,
+            nextVelocities: nextVelocities,
             separationDistance: separationDistance,
             alignmentDistance: alignmentDistance,
             cohesionDistance: cohesionDistance,
@@ -104,8 +91,8 @@ public class Boids : MonoBehaviour
 
         job.Schedule(Positions).Complete();
 
-        (currentPositionArray, nextPositionArray) = (nextPositionArray, currentPositionArray);
-        (currentVelocitiesArray, nextVelocitiesArray) = (nextVelocitiesArray, currentVelocitiesArray);
+        (currentPositions, nextPositions) = (nextPositions, currentPositions);
+        (currentVelocities, nextVelocities) = (nextVelocities, currentVelocities);
     }
 
     private void OnDestroy()
@@ -115,24 +102,24 @@ public class Boids : MonoBehaviour
             Positions.Dispose();
         }
 
-        if (currentPositionArray.IsCreated)
+        if (currentPositions.IsCreated)
         {
-            currentPositionArray.Dispose();
+            currentPositions.Dispose();
         }
 
-        if (nextPositionArray.IsCreated)
+        if (nextPositions.IsCreated)
         {
-            nextPositionArray.Dispose();
+            nextPositions.Dispose();
         }
 
-        if (currentVelocitiesArray.IsCreated)
+        if (currentVelocities.IsCreated)
         {
-            currentVelocitiesArray.Dispose();
+            currentVelocities.Dispose();
         }
 
-        if (nextVelocitiesArray.IsCreated)
+        if (nextVelocities.IsCreated)
         {
-            nextVelocitiesArray.Dispose();
+            nextVelocities.Dispose();
         }
     }
 
