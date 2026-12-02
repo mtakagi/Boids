@@ -5,12 +5,13 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 
 ## 構成
 
-| フォルダ | Unity バージョン |
-|---|---|
-| `Unity6/` | 6000.0.85f2 |
-| `Unity7/` | 7000.0.0a12 |
+| フォルダ | Unity バージョン | 実装 |
+|---|---|---|
+| `Unity6/` | 6000.0.85f2 | GameObject 版 |
+| `Unity7/` | 7000.0.0a12 | GameObject 版 |
+| `Unity6Job/` | 6000.0.85f2 | Job + Burst 版（Entities は使わない） |
 
-どちらも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。
+どれも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。シーンのパラメータは 3 つとも同じです。
 
 ## 実装
 
@@ -25,6 +26,13 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
   - 速さは `minSpeed`〜`maxSpeed` の範囲に収める
 
 全員が前フレームの値だけを読むので、結果は `Update` の実行順に左右されません。初速度は固定したシード（12345）で決めるランダムな向きです。
+
+### Job 版（`Unity6Job/`）
+
+GameObject 版と同じ計算を、Job System と Burst で並列に行います。Entities（ECS）は使っていません。Cube は GameObject のままですが、Cube に MonoBehaviour は付いていません。
+
+- `Assets/Scripts/Boids.cs`：Cube を生成し、全 Cube の Transform を `TransformAccessArray` にまとめます。位置と速度は `NativeArray<float3>` で、読む用と書く用を 2 つずつ持ちます。毎フレーム、ジョブをスケジュールして `Complete` を待ち、読む用と書く用を入れ替えます。
+- `Assets/Scripts/Cube.cs`：`IJobParallelForTransform` を実装した `CubeJob`（`[BurstCompile]`）です。1 体分の計算は GameObject 版の `Cube.Update` と同じで、新しい速度と位置を書く用の配列に、新しい位置を Transform に書きます。
 
 ## パラメータ（`BoidsScene` の Boids オブジェクト）
 
@@ -102,7 +110,7 @@ ECS 版と比べるときの基準値として残しています。
 
 ## 計測結果（Job 版）
 
-Unity 6 の Job 版（`Unity6ECS/`）の結果です。同じ Unity 6 の GameObject 版と並べています。
+Unity 6 の Job 版（`Unity6Job/`）の結果です。同じ Unity 6 の GameObject 版と並べています。
 
 | 項目 | GameObject 版（Unity 6） | Job 版（Unity 6） |
 |---|---|---|
@@ -191,5 +199,5 @@ Boids の実装にあたって参考にした資料です。
 
 ## 実行方法
 
-1. Unity Hub で `Unity6/` または `Unity7/` を、表のバージョンの Unity で開きます。
+1. Unity Hub で `Unity6/`、`Unity7/`、`Unity6Job/` のどれかを、表のバージョンの Unity で開きます。
 2. `Assets/Scenes/BoidsScene.unity` を開いて Play します。

@@ -12,9 +12,11 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 |---|---|
 | `Unity6/` | 6000.0.85f2 |
 | `Unity7/` | 7000.0.0a12 |
+| `Unity6Job/` | 6000.0.85f2 |
 
+- `Unity6/` と `Unity7/` は GameObject 版、`Unity6Job/` は Job + Burst 版（Entities は使わない）です。
 - シーン：`Assets/Scenes/BoidsScene.unity`
-- Boids の実装：`Assets/Scripts/Boids.cs`、`Assets/Scripts/Cube.cs`
+- Boids の実装：`Assets/Scripts/Boids.cs`、`Assets/Scripts/Cube.cs`。Job 版の `Cube.cs` には、MonoBehaviour ではなくジョブ（`CubeJob`）が入っています。
 
 ## Boids の実装は自分で書く
 
@@ -27,14 +29,14 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 ## 2 つのプロジェクトをそろえる
 
 - Unity 6 と Unity 7 は、同じ条件で比べられるようにそろえる。片方だけ変更したときは、その旨を伝える。
-- シーンのパラメータを変えたら、両方のシーンと README の表を更新する。
+- シーンのパラメータを変えたら、3 つのプロジェクト（`Unity6Job/` を含む）のシーンと README の表を更新する。
 
 ## 計測
 
 - 2 つの Editor が互いに影響しないよう、1 つずつ開いて計測する。
 - Editor の Play モードで、フレームレート（10 秒動かしてから 20 秒 × 3 回）と、1 フレーム分のスクリプト処理時間（30 フレーム × 3 回）を測る。スクリプト処理時間は、次のものを直接呼んで Stopwatch で測る。
   - GameObject 版（`Unity6/`、`Unity7/`）：`Boids.Update` と 1000 体分の `Cube.Update`
-  - Job 版（`Unity6ECS/`）：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
+  - Job 版（`Unity6Job/`）：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
 - Job 版は、Burst の Enable Compilation と Synchronous Compilation をオン、Safety Checks と Jobs Debugger をオフにして測る（Player ビルドに近い状態にするため）。次の値も計測条件として記録する。
   - Burst の設定（Enable Compilation、Safety Checks、Synchronous Compilation）、Jobs Debugger と Leak Detection の設定
   - ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）

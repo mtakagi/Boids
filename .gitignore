@@ -1,8 +1,10 @@
-# Unity6/ と Unity7/ の 2 プロジェクト用。
+# Unity6/、Unity7/、Unity6Job/ の各プロジェクト用。
 # パターンは各プロジェクトの直下 (/*/...) に限定し、Assets 内の同名フォルダを誤って除外しないようにしている。
 
 # Unity が生成するフォルダ
 /*/[Ll]ibrary/
+# Android ビルドの一時ファイル（Gradle と CMake）
+/*/.utmp/
 /*/[Tt]emp/
 /*/[Oo]bj/
 /*/[Bb]uild/
