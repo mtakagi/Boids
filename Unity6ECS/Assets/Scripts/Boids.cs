@@ -23,8 +23,14 @@ public class Boids : MonoBehaviour
 
     private Transform[] transforms;
     private Vector3[] currentPositions;
+    private Vector3[] nextPositions;
     private Vector3[] currentVelocities;
     private Vector3[] nextVelocities;
+
+    private NativeArray<Vector3> currentPositionArray;
+    private NativeArray<Vector3> nextPositionArray;
+    private NativeArray<Vector3> currentVelocitiesArray;
+    private NativeArray<Vector3> nextVelocitiesArray;
 
     private GameObject[] cubes;
 
@@ -36,6 +42,7 @@ public class Boids : MonoBehaviour
         Random.InitState(12345);
 
         currentPositions = new Vector3[count];
+        nextPositions = new Vector3[count];
         currentVelocities = new Vector3[count];
         nextVelocities = new Vector3[count];
 
@@ -48,6 +55,7 @@ public class Boids : MonoBehaviour
 
             positions[i] = position;
             currentPositions[i] = position;
+            nextPositions[i] = currentPositions[i];
             currentVelocities[i] = Random.onUnitSphere * minSpeed;
             nextVelocities[i] = currentVelocities[i];
         }
@@ -63,6 +71,11 @@ public class Boids : MonoBehaviour
         }
 
         Positions = new TransformAccessArray(transforms);
+
+        currentPositionArray = new NativeArray<Vector3>(currentPositions, Allocator.Persistent);
+        nextPositionArray = new NativeArray<Vector3>(nextPositions, Allocator.Persistent);
+        currentVelocitiesArray = new NativeArray<Vector3>(currentVelocities, Allocator.Persistent);
+        nextVelocitiesArray = new NativeArray<Vector3>(nextVelocities, Allocator.Persistent);
     }
 
     private void Update()
@@ -72,15 +85,12 @@ public class Boids : MonoBehaviour
             return;
         }
 
-        var posArray  = new NativeArray<Vector3>(currentPositions,  Allocator.TempJob);
-        var velArray  = new NativeArray<Vector3>(currentVelocities, Allocator.TempJob);
-        var nextArray = new NativeArray<Vector3>(count, Allocator.TempJob);
-
         var job = new CubeJob(
             deltaTime: Time.deltaTime,
-            positions: posArray,
-            velocities: velArray,
-            nextVelocities: nextArray,
+            positions: currentPositionArray,
+            nextPositions: nextPositionArray,
+            velocities: currentVelocitiesArray,
+            nextVelocities: nextVelocitiesArray,
             separationDistance: separationDistance,
             alignmentDistance: alignmentDistance,
             cohesionDistance: cohesionDistance,
@@ -94,18 +104,8 @@ public class Boids : MonoBehaviour
 
         job.Schedule(Positions).Complete();
 
-        nextArray.CopyTo(nextVelocities);
-
-        posArray.Dispose();
-        velArray.Dispose();
-        nextArray.Dispose();
-
-        (currentVelocities, nextVelocities) = (nextVelocities, currentVelocities);
-
-        for (var i = 0; i < transforms.Length; i++)
-        {
-            currentPositions[i] = transforms[i].position;
-        }
+        (currentPositionArray, nextPositionArray) = (nextPositionArray, currentPositionArray);
+        (currentVelocitiesArray, nextVelocitiesArray) = (nextVelocitiesArray, currentVelocitiesArray);
     }
 
     private void OnDestroy()
@@ -113,6 +113,26 @@ public class Boids : MonoBehaviour
         if (Positions.isCreated)
         {
             Positions.Dispose();
+        }
+
+        if (currentPositionArray.IsCreated)
+        {
+            currentPositionArray.Dispose();
+        }
+
+        if (nextPositionArray.IsCreated)
+        {
+            nextPositionArray.Dispose();
+        }
+
+        if (currentVelocitiesArray.IsCreated)
+        {
+            currentVelocitiesArray.Dispose();
+        }
+
+        if (nextVelocitiesArray.IsCreated)
+        {
+            nextVelocitiesArray.Dispose();
         }
     }
 

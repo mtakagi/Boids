@@ -22,12 +22,14 @@ internal struct CubeJob : IJobParallelForTransform
 
     [ReadOnly] private readonly float deltaTime;
     [ReadOnly] private NativeArray<Vector3> positions;
+    [WriteOnly] private NativeArray<Vector3> nextPositions;
     [ReadOnly] private NativeArray<Vector3> velocities;
     [WriteOnly] private NativeArray<Vector3> nextVelocities;
 
     public CubeJob(
         float deltaTime,
         NativeArray<Vector3> positions,
+        NativeArray<Vector3> nextPositions,
         NativeArray<Vector3> velocities,
         NativeArray<Vector3> nextVelocities,
         float separationDistance,
@@ -44,6 +46,7 @@ internal struct CubeJob : IJobParallelForTransform
     {
         this.deltaTime = deltaTime;
         this.positions = positions;
+        this.nextPositions = nextPositions;
         this.velocities = velocities;
         this.nextVelocities = nextVelocities;
         SeparationDistance = separationDistance;
@@ -134,6 +137,7 @@ internal struct CubeJob : IJobParallelForTransform
         velocity = ClampSpeed(velocity, MaxSpeed, MinSpeed);
         nextVelocities[index] = velocity;
         transform.position += velocity * deltaTime;
+        nextPositions[index] = transform.position;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
