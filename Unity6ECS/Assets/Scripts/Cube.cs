@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using Unity.Burst;
 using Unity.Collections;
-using UnityEngine;
+using Unity.Mathematics;
 using UnityEngine.Jobs;
 
 [BurstCompile]
@@ -21,17 +21,17 @@ internal struct CubeJob : IJobParallelForTransform
     private float MinSpeed { get; }
 
     private readonly float deltaTime;
-    [ReadOnly] private NativeArray<Vector3> positions;
-    [WriteOnly] private NativeArray<Vector3> nextPositions;
-    [ReadOnly] private NativeArray<Vector3> velocities;
-    [WriteOnly] private NativeArray<Vector3> nextVelocities;
+    [ReadOnly] private NativeArray<float3> positions;
+    [WriteOnly] private NativeArray<float3> nextPositions;
+    [ReadOnly] private NativeArray<float3> velocities;
+    [WriteOnly] private NativeArray<float3> nextVelocities;
 
     public CubeJob(
         float deltaTime,
-        NativeArray<Vector3> positions,
-        NativeArray<Vector3> nextPositions,
-        NativeArray<Vector3> velocities,
-        NativeArray<Vector3> nextVelocities,
+        NativeArray<float3> positions,
+        NativeArray<float3> nextPositions,
+        NativeArray<float3> velocities,
+        NativeArray<float3> nextVelocities,
         float separationDistance,
         float alignmentDistance,
         float cohesionDistance,
@@ -64,13 +64,13 @@ internal struct CubeJob : IJobParallelForTransform
     void IJobParallelForTransform.Execute(int index, TransformAccess transform)
     {
         var position = positions[index];
-        var separationSum = Vector3.zero;
-        var alignmentSum = Vector3.zero;
-        var cohesionSum = Vector3.zero;
+        var separationSum = float3.zero;
+        var alignmentSum = float3.zero;
+        var cohesionSum = float3.zero;
         var separationCount = 0;
         var alignmentCount = 0;
         var cohesionCount = 0;
-        var acceleration = Vector3.zero;
+        var acceleration = float3.zero;
 
         for (var i = 0; i < positions.Length; i++)
         {
@@ -81,8 +81,8 @@ internal struct CubeJob : IJobParallelForTransform
 
             var cubePosition = positions[i];
             var diff = position - cubePosition;
-            var sqrLength = diff.sqrMagnitude;
-            var length = Mathf.Sqrt(sqrLength);
+            var sqrLength = math.lengthsq(diff);
+            var length = math.sqrt(sqrLength);
 
             if (length < SeparationDistance && sqrLength > Epsilon)
             {
@@ -121,7 +121,7 @@ internal struct CubeJob : IJobParallelForTransform
             acceleration += toward * CohesionCoefficient;
         }
 
-        var avoidance = Vector3.zero;
+        var avoidance = float3.zero;
         avoidance.x = (position.x < -SpaceScale) ? avoidance.x + 1.0f : avoidance.x;
         avoidance.x = (position.x > SpaceScale) ? avoidance.x - 1.0f : avoidance.x;
         avoidance.y = (position.y < -SpaceScale) ? avoidance.y + 1.0f : avoidance.y;
@@ -143,9 +143,9 @@ internal struct CubeJob : IJobParallelForTransform
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Vector3 ClampSpeed(Vector3 velocity, float maxSpeed, float minSpeed)
+    private static float3 ClampSpeed(float3 velocity, float maxSpeed, float minSpeed)
     {
-        var speed = velocity.magnitude;
+        var speed = math.length(velocity);
 
         if (speed > maxSpeed)
         {

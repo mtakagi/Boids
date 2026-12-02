@@ -1,4 +1,5 @@
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Jobs;
 
@@ -20,10 +21,10 @@ public class Boids : MonoBehaviour
 
     private TransformAccessArray Positions { get; set; }
 
-    private NativeArray<Vector3> currentPositions;
-    private NativeArray<Vector3> nextPositions;
-    private NativeArray<Vector3> currentVelocities;
-    private NativeArray<Vector3> nextVelocities;
+    private NativeArray<float3> currentPositions;
+    private NativeArray<float3> nextPositions;
+    private NativeArray<float3> currentVelocities;
+    private NativeArray<float3> nextVelocities;
 
     private GameObject[] cubes;
 
@@ -32,12 +33,12 @@ public class Boids : MonoBehaviour
         var positions = new Vector3[count];
         var rotations = new[] { Quaternion.identity };
 
-        Random.InitState(12345);
+        UnityEngine.Random.InitState(12345);
 
-        currentPositions = new NativeArray<Vector3>(count, Allocator.Persistent);
-        nextPositions = new NativeArray<Vector3>(count, Allocator.Persistent);
-        currentVelocities = new NativeArray<Vector3>(count, Allocator.Persistent);
-        nextVelocities = new NativeArray<Vector3>(count, Allocator.Persistent);
+        currentPositions = new NativeArray<float3>(count, Allocator.Persistent);
+        nextPositions = new NativeArray<float3>(count, Allocator.Persistent);
+        currentVelocities = new NativeArray<float3>(count, Allocator.Persistent);
+        nextVelocities = new NativeArray<float3>(count, Allocator.Persistent);
 
         for (var i = 0; i < count; i++)
         {
@@ -48,7 +49,7 @@ public class Boids : MonoBehaviour
 
             positions[i] = position;
             currentPositions[i] = position;
-            currentVelocities[i] = Random.onUnitSphere * minSpeed;
+            currentVelocities[i] = UnityEngine.Random.onUnitSphere * minSpeed;
         }
 
         cubes = await InstantiateAsync(cubePrefab, count, positions, rotations);
