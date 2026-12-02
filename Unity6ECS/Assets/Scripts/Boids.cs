@@ -1,7 +1,6 @@
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Jobs;
-using Random = UnityEngine.Random;
 
 public class Boids : MonoBehaviour
 {
