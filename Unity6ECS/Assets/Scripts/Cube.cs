@@ -136,8 +136,10 @@ internal struct CubeJob : IJobParallelForTransform
         velocity += acceleration * deltaTime;
         velocity = ClampSpeed(velocity, MaxSpeed, MinSpeed);
         nextVelocities[index] = velocity;
-        transform.position += velocity * deltaTime;
-        nextPositions[index] = transform.position;
+
+        var nextPosition = position + velocity * deltaTime;
+        transform.position = nextPosition;
+        nextPositions[index] = nextPosition;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
