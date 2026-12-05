@@ -1,4 +1,4 @@
-# Unity6/、Unity7/、Unity6Job/ の各プロジェクト用。
+# Unity6/、Unity7/、Unity6Job/、Unity6ECS/ の各プロジェクト用。
 # パターンは各プロジェクトの直下 (/*/...) に限定し、Assets 内の同名フォルダを誤って除外しないようにしている。
 
 # Unity が生成するフォルダ
@@ -16,6 +16,10 @@
 
 # 動作確認用のスクリーンショット
 /*/[Ss]creenshots/
+
+# Entities が自動で作るシーンの依存関係のキャッシュ
+/*/[Aa]ssets/SceneDependencyCache/
+/*/[Aa]ssets/SceneDependencyCache.meta
 
 # Asset Store ツール
 /*/[Aa]ssets/AssetStoreTools*
