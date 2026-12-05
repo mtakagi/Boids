@@ -10,8 +10,9 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 | `Unity6/` | 6000.0.85f2 | GameObject 版 |
 | `Unity7/` | 7000.0.0a12 | GameObject 版 |
 | `Unity6Job/` | 6000.0.85f2 | Job + Burst 版（Entities は使わない） |
+| `Unity6ECS/` | 6000.0.85f2 | ECS 版（Entities 1.5.0、Entities Graphics 1.5.0） |
 
-どれも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。シーンのパラメータは 3 つとも同じです。
+どれも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。ECS 版では、Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。シーンのパラメータは 4 つとも同じです。
 
 ## 実装
 
@@ -33,6 +34,15 @@ GameObject 版と同じ計算を、Job System と Burst で並列に行います
 
 - `Assets/Scripts/Boids.cs`：Cube を生成し、全 Cube の Transform を `TransformAccessArray` にまとめます。位置と速度は `NativeArray<float3>` で、読む用と書く用を 2 つずつ持ちます。毎フレーム、ジョブをスケジュールして `Complete` を待ち、読む用と書く用を入れ替えます。
 - `Assets/Scripts/Cube.cs`：`IJobParallelForTransform` を実装した `CubeJob`（`[BurstCompile]`）です。1 体分の計算は GameObject 版の `Cube.Update` と同じで、新しい速度と位置を書く用の配列に、新しい位置を Transform に書きます。
+
+### ECS 版（`Unity6ECS/`）
+
+同じ計算を、Entities（ECS）のシステムとジョブで行います。Cube は Entity で、Entities Graphics で描画します。
+
+- `Assets/Scripts/Boids.cs`：パラメータを持つ MonoBehaviour と、その Baker です。Baker が、パラメータと Cube のプレハブを `BoidsComponent` にして Entity に付けます。
+- `Assets/Scripts/CubeSpawnSystem.cs`：`BoidsComponent` ができたら、Cube を `count` 個生成して格子状に置き、自分を止めます（1 回だけ動く）。
+- `Assets/Scripts/BoidsSystem.cs`：最初の更新で、全 Cube の位置と速度を `NativeArray<float3>` に用意します（初速度は `Unity.Mathematics.Random` で決めます）。毎フレーム、`CubeJob` を `ScheduleParallel` でスケジュールし、読む用と書く用の配列を入れ替えます。
+- `Assets/Scripts/Cube.cs`：`IJobEntity` を実装した `CubeJob`（`[BurstCompile]`）です。1 体分の計算は GameObject 版と同じで、新しい位置を `LocalTransform` に書きます。
 
 ## パラメータ（`BoidsScene` の Boids オブジェクト）
 
@@ -137,6 +147,31 @@ Unity 6 の Job 版（`Unity6Job/`）の結果です。同じ Unity 6 の GameOb
 - Burst（1.8.30）と Mathematics（1.3.2）は、ほかのパッケージの間接依存として入っていただけでした。バージョンが勝手に変わらないように、`Packages/manifest.json` に直接書いています。
 - Windows のスマート アプリ コントロールがオンだと、Burst が作る DLL の読み込みが止められ、ジョブは Burst なしで動きます（Editor.log に `blocked by a Windows code integrity policy` と出ます）。今回は、スマート アプリ コントロールをオフにして PC を再起動してから計測しました。
 
+## 計測結果（ECS 版）
+
+Unity 6 の ECS 版（`Unity6ECS/`、Entities 1.5.0 と Entities Graphics 1.5.0）の結果です。Job 版と並べています。
+
+| 項目 | Job 版（Unity 6） | ECS 版（Unity 6） |
+|---|---|---|
+| 処理の方法 | `IJobParallelForTransform` + Burst | `ISystem` と `IJobEntity`（`ScheduleParallel`）+ Burst |
+| Cube | GameObject | Entity（Entities Graphics で描画） |
+| フレームレート | 310.7 fps（3.22 ms/フレーム） | 278.0 fps（3.60 ms/フレーム） |
+| 1 フレーム分のスクリプト処理時間（平均） | 0.43 ms | 0.52 ms |
+
+- ECS 版は、Job 版よりフレームレートが約 1 割低く、スクリプト処理時間が約 2 割長くなりました。どちらも原因は調べていません。
+  - フレームレートの差には、描画の方法（GameObject と Entities Graphics）の違いや、Entities のほかのシステム（Transform の計算など）が含まれます（推測）。
+  - Job 版の計測は 2026-12-03、ECS 版は 2026-12-05 で、日が違います。
+- 3 回の計測値は、フレームレートが 272.7 / 281.4 / 279.8 fps、スクリプト処理時間が 0.528 / 0.516 / 0.507 ms です。
+- **Burst の効果**：Play 中に `BoidsSystem` を同じフレームで 30 回続けて更新すると、Burst ありでは 1 回あたり約 0.45〜0.91 ms、Burst なし（Enable Compilation をオフ）では約 10.7〜18.6 ms でした。
+- 初速度は `Unity.Mathematics.Random` で決めているので、GameObject 版や Job 版とは初期状態が違います。計算式とパラメータは同じです。
+
+### 計測方法と計測条件（ECS 版）
+
+- 2026-12-05 に計測。PC、Editor、Burst と Jobs の設定は、Job 版と同じです（Game ビューは 1280×720、ワーカースレッド 15 本）。
+- **フレームレート**：Job 版と同じく、Play 開始から 10 秒以上たってから、20 秒ずつ 3 回計測した平均です。
+- **スクリプト処理時間**：既定の World の `BoidsSystem` を直接更新し（`SystemHandle.Update`）、続けて `EntityManager.CompleteAllTrackedJobs()` でジョブの完了を待つまでの時間を、Stopwatch で測りました。Job 版の「スケジュールから `Complete` まで」に当たります。計測の直前にも `CompleteAllTrackedJobs()` を呼び、ほかのジョブの待ち時間が入らないようにしています。30 フレーム分を 3 回繰り返した平均です。
+- Entities Journaling はオフでした。
+
 ## 計測結果（Android、GameObject 版）
 
 同じ GameObject 版を Android 向けにビルドし、実機で計測しました。
@@ -199,5 +234,5 @@ Boids の実装にあたって参考にした資料です。
 
 ## 実行方法
 
-1. Unity Hub で `Unity6/`、`Unity7/`、`Unity6Job/` のどれかを、表のバージョンの Unity で開きます。
+1. Unity Hub で `Unity6/`、`Unity7/`、`Unity6Job/`、`Unity6ECS/` のどれかを、表のバージョンの Unity で開きます。
 2. `Assets/Scenes/BoidsScene.unity` を開いて Play します。

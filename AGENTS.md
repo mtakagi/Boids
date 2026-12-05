@@ -13,8 +13,10 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 | `Unity6/` | 6000.0.85f2 |
 | `Unity7/` | 7000.0.0a12 |
 | `Unity6Job/` | 6000.0.85f2 |
+| `Unity6ECS/` | 6000.0.85f2 |
 
-- `Unity6/` と `Unity7/` は GameObject 版、`Unity6Job/` は Job + Burst 版（Entities は使わない）です。
+- `Unity6/` と `Unity7/` は GameObject 版、`Unity6Job/` は Job + Burst 版（Entities は使わない）、`Unity6ECS/` は ECS 版（Entities 1.5.0）です。
+- ECS 版のスクリプトは、ほかに `CubeSpawnSystem.cs`、`BoidsSystem.cs` があります。Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。
 - シーン：`Assets/Scenes/BoidsScene.unity`
 - Boids の実装：`Assets/Scripts/Boids.cs`、`Assets/Scripts/Cube.cs`。Job 版の `Cube.cs` には、MonoBehaviour ではなくジョブ（`CubeJob`）が入っています。
 
@@ -29,7 +31,7 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 ## 2 つのプロジェクトをそろえる
 
 - Unity 6 と Unity 7 は、同じ条件で比べられるようにそろえる。片方だけ変更したときは、その旨を伝える。
-- シーンのパラメータを変えたら、3 つのプロジェクト（`Unity6Job/` を含む）のシーンと README の表を更新する。
+- シーンのパラメータを変えたら、4 つのプロジェクト（`Unity6Job/`、`Unity6ECS/` を含む）のシーンと README の表を更新する。ECS 版のパラメータは SubScene の Boids オブジェクトにある。
 
 ## 計測
 
@@ -37,11 +39,12 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 - Editor の Play モードで、フレームレート（10 秒動かしてから 20 秒 × 3 回）と、1 フレーム分のスクリプト処理時間（30 フレーム × 3 回）を測る。スクリプト処理時間は、次のものを直接呼んで Stopwatch で測る。
   - GameObject 版（`Unity6/`、`Unity7/`）：`Boids.Update` と 1000 体分の `Cube.Update`
   - Job 版（`Unity6Job/`）：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
-- Job 版は、Burst の Enable Compilation と Synchronous Compilation をオン、Safety Checks と Jobs Debugger をオフにして測る（Player ビルドに近い状態にするため）。次の値も計測条件として記録する。
+  - ECS 版（`Unity6ECS/`）：既定の World の `BoidsSystem` の `SystemHandle.Update` と、続けて呼ぶ `EntityManager.CompleteAllTrackedJobs()`。計測の直前にも `CompleteAllTrackedJobs()` を呼んで、ほかのジョブを終わらせておく
+- Job 版と ECS 版は、Burst の Enable Compilation と Synchronous Compilation をオン、Safety Checks と Jobs Debugger をオフにして測る（Player ビルドに近い状態にするため）。次の値も計測条件として記録する。
   - Burst の設定（Enable Compilation、Safety Checks、Synchronous Compilation）、Jobs Debugger と Leak Detection の設定
   - ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）
 - Burst と Jobs の設定は Editor 全体の設定なので、計測のために変えたら計測後に元に戻す。
-- Job 版を測る前に、Burst が実際に効いていることを確かめる。Editor.log に `blocked by a Windows code integrity policy` が出ていたら、Windows のスマート アプリ コントロールに Burst の DLL を止められていて、ジョブは Burst なしで動いている。
+- Job 版と ECS 版を測る前に、Burst が実際に効いていることを確かめる。Editor.log に `blocked by a Windows code integrity policy` が出ていたら、Windows のスマート アプリ コントロールに Burst の DLL を止められていて、ジョブは Burst なしで動いている。
 - Editor をバックグラウンドで動かすために一時的に変えた設定（自動ティック、Run In Background）は、計測後に元に戻す。
 - 結果は README の「計測結果」に、計測条件と一緒に書く。原因は計測で確かめたことだけを書き、推測は推測と明記する。
 
