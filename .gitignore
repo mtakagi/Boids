@@ -1,4 +1,4 @@
-# Unity6/、Unity7/、Unity6Job/、Unity6ECS/ の各プロジェクト用。
+# Unity6/、Unity7/、Unity6Job/、Unity6ECS/、Unity7ECS/ の各プロジェクト用。
 # パターンは各プロジェクトの直下 (/*/...) に限定し、Assets 内の同名フォルダを誤って除外しないようにしている。
 
 # Unity が生成するフォルダ
@@ -52,6 +52,12 @@
 *.VC.db
 ExportedObj/
 .consulo/
+
+# Unity 7 が IDE とビルドのために生成するファイル
+*.slnx
+/*/[Aa]ssets/*.gen.props
+/*/NuGet.config
+/*/global.json
 
 # メタファイルが Library 以外に作られるケース
 *.pidb.meta
