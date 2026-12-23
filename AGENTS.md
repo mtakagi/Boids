@@ -14,9 +14,14 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 | `Unity7/` | 7000.0.0a12 |
 | `Unity6Job/` | 6000.0.85f2 |
 | `Unity6ECS/` | 6000.0.85f2 |
+| `Unity7ECS/` | 7000.0.0b2 |
 
-- `Unity6/` と `Unity7/` は GameObject 版、`Unity6Job/` は Job + Burst 版（Entities は使わない）、`Unity6ECS/` は ECS 版（Entities 1.5.0）です。
-- ECS 版のスクリプトは、ほかに `CubeSpawnSystem.cs`、`BoidsSystem.cs` があります。Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。
+- `Unity6/` と `Unity7/` は GameObject 版、`Unity6Job/` は Job + Burst 版（Entities は使わない）、`Unity6ECS/` は ECS 版（Entities 1.5.0）、`Unity7ECS/` は ECS for All 版（Entities 7.0.0）です。
+- `Unity6ECS/` のスクリプトは、ほかに `CubeSpawnSystem.cs`、`BoidsSystem.cs` があります。Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。
+- `Unity7ECS/` のスクリプトは、ほかに `BoidsSystem.cs` があります。SubScene と Baker は使わず、Cube は GameObject のまま `InstantiateAsync` で生成し、データコンポーネント（`CubeComponent`、`BoidsComponent`）を付けて Entity として扱います。
+  - `TransformRef` は `IComponentData` ではないので、`ToComponentDataArray` や `SystemAPI.QueryBuilder().WithAll<TransformRef>()` は使えない（クエリは `EntityQueryBuilder` で作る）。
+  - `InstantiateAsync` はデータコンポーネントの付いたプレハブを生成できないので、Cube のプレハブにはデータコンポーネントを付けない。
+  - Enter Play Mode Options で、Play モードに入るときのドメインのリロードがオフになっている（ほかのプロジェクトはオン）。
 - シーン：`Assets/Scenes/BoidsScene.unity`
 - Boids の実装：`Assets/Scripts/Boids.cs`、`Assets/Scripts/Cube.cs`。Job 版の `Cube.cs` には、MonoBehaviour ではなくジョブ（`CubeJob`）が入っています。
 
@@ -28,10 +33,12 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 - 頼まれたときは、レビュー、説明、実装方針の提案、コード例の提示（チャット上）、動作確認、計測はしてよい。
 - 改善点に気づいたら、コードを直すのではなく、指摘するか GitHub Issue にまとめる。
 
-## 2 つのプロジェクトをそろえる
+## プロジェクトをそろえる
 
 - Unity 6 と Unity 7 は、同じ条件で比べられるようにそろえる。片方だけ変更したときは、その旨を伝える。
-- シーンのパラメータを変えたら、4 つのプロジェクト（`Unity6Job/`、`Unity6ECS/` を含む）のシーンと README の表を更新する。ECS 版のパラメータは SubScene の Boids オブジェクトにある。
+- シーンのパラメータを変えたら、5 つのプロジェクト（`Unity6Job/`、`Unity6ECS/`、`Unity7ECS/` を含む）のシーンと README の表を更新する。
+  - `Unity6ECS/` のパラメータは、SubScene の Boids オブジェクトにある。
+  - `Unity7ECS/` のパラメータは、`count` と `space` が Boids コンポーネントに、ほかが同じオブジェクトのデータコンポーネント `BoidsComponent` にある。
 
 ## 計測
 
@@ -39,7 +46,7 @@ Boids のアルゴリズムと実装（`Boids.cs`、`Cube.cs`、今後追加す�
 - Editor の Play モードで、フレームレート（10 秒動かしてから 20 秒 × 3 回）と、1 フレーム分のスクリプト処理時間（30 フレーム × 3 回）を測る。スクリプト処理時間は、次のものを直接呼んで Stopwatch で測る。
   - GameObject 版（`Unity6/`、`Unity7/`）：`Boids.Update` と 1000 体分の `Cube.Update`
   - Job 版（`Unity6Job/`）：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
-  - ECS 版（`Unity6ECS/`）：既定の World の `BoidsSystem` の `SystemHandle.Update` と、続けて呼ぶ `EntityManager.CompleteAllTrackedJobs()`。計測の直前にも `CompleteAllTrackedJobs()` を呼んで、ほかのジョブを終わらせておく
+  - ECS 版（`Unity6ECS/`、`Unity7ECS/`）：既定の World の `BoidsSystem` の `SystemHandle.Update` と、続けて呼ぶ `EntityManager.CompleteAllTrackedJobs()`。計測の直前にも `CompleteAllTrackedJobs()` を呼んで、ほかのジョブを終わらせておく
 - Job 版と ECS 版は、Burst の Enable Compilation と Synchronous Compilation をオン、Safety Checks と Jobs Debugger をオフにして測る（Player ビルドに近い状態にするため）。次の値も計測条件として記録する。
   - Burst の設定（Enable Compilation、Safety Checks、Synchronous Compilation）、Jobs Debugger と Leak Detection の設定
   - ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）

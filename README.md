@@ -11,8 +11,9 @@ Unity 7 の ECS for All でどれだけパフォーマンスが向上するか�
 | `Unity7/` | 7000.0.0a12 | GameObject 版 |
 | `Unity6Job/` | 6000.0.85f2 | Job + Burst 版（Entities は使わない） |
 | `Unity6ECS/` | 6000.0.85f2 | ECS 版（Entities 1.5.0、Entities Graphics 1.5.0） |
+| `Unity7ECS/` | 7000.0.0b2 | ECS for All 版（Entities 7.0.0。`com.unity.feature.ecs` 1.0.0 で導入） |
 
-どれも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。ECS 版では、Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。シーンのパラメータは 4 つとも同じです。
+どれも URP プロジェクトで、シーンは `Assets/Scenes/BoidsScene.unity` です。`Unity6ECS/` では、Boids オブジェクトは SubScene（`Assets/Scenes/BoidsScene/BoidsSubScene.unity`）に入っています。シーンのパラメータは 5 つとも同じです。
 
 ## 実装
 
@@ -44,6 +45,21 @@ GameObject 版と同じ計算を、Job System と Burst で並列に行います
 - `Assets/Scripts/BoidsSystem.cs`：最初の更新で、全 Cube の位置と速度を `NativeArray<float3>` に用意します（初速度は `Unity.Mathematics.Random` で決めます）。毎フレーム、`CubeJob` を `ScheduleParallel` でスケジュールし、読む用と書く用の配列を入れ替えます。
 - `Assets/Scripts/Cube.cs`：`IJobEntity` を実装した `CubeJob`（`[BurstCompile]`）です。1 体分の計算は GameObject 版と同じで、新しい位置を `LocalTransform` に書きます。
 
+### ECS for All 版（`Unity7ECS/`）
+
+Unity 7 の ECS for All を使い、ECS 版と同じシステムとジョブで計算します。Cube は GameObject のままで、Entity としてもクエリやジョブから扱えます。SubScene と Baker は使っていません。
+
+- `Assets/Scripts/Boids.cs`：`count`、`space`、Cube のプレハブを持つ MonoBehaviour です。`InstantiateAsync` で Cube を `count` 個生成して格子状に置き、各 Cube にデータコンポーネント `CubeComponent` を付けます（`AddComponentData`）。ほかのパラメータは、シーンの Boids オブジェクトに付けたデータコンポーネント `BoidsComponent` に Inspector で設定します。
+- `Assets/Scripts/BoidsSystem.cs`：ECS 版と同じです。最初の更新で、全 Cube の位置を `TransformRef.LocalPosition` から読んで `NativeArray<float3>` に用意します。
+- `Assets/Scripts/Cube.cs`：ECS 版と同じ `CubeJob`（`IJobEntity`、`[BurstCompile]`）です。新しい位置を `TransformRef.LocalPosition` に書きます。
+
+ECS 版との違い：
+
+- `TransformRef` は `IComponentData` ではないので、`EntityQuery.ToComponentDataArray<T>` では配列にできません。また `SystemAPI.QueryBuilder().WithAll<TransformRef>()` はコンパイルエラー（SGQC001）になるので、クエリは `EntityQueryBuilder` で作っています。値は `SystemAPI.Query<TransformRef>()` か、`IJobEntity` の引数で読み書きします。
+- `InstantiateAsync` は、データコンポーネントの付いたプレハブを生成できません（`Cannot instantiate a GameObject hierarchy that has data components asynchronously` というエラーになります）。そのため、Cube のプレハブにはデータコンポーネントを付けず、生成後にコードで `CubeComponent` を付けています。
+- Enter Play Mode Options で、Play モードに入るときのドメインのリロードをオフにしています（ほかのプロジェクトはオン）。
+- まだ計測していません。
+
 ## パラメータ（`BoidsScene` の Boids オブジェクト）
 
 | 項目 | 値 | 内容 |
@@ -56,6 +72,8 @@ GameObject 版と同じ計算を、Job System と Burst で並列に行います
 | wallAvoidanceCoefficient | 150 | 壁から押し戻す強さ |
 | spaceScale | 50 | 移動範囲（中心から ±50） |
 | minSpeed / maxSpeed | 10 / 20 | 速さの下限と上限 |
+
+`Unity6ECS/` では SubScene の Boids オブジェクトにあります。`Unity7ECS/` では、`count` と `space` は Boids コンポーネントに、ほかの項目は同じオブジェクトのデータコンポーネント `BoidsComponent` にあります（`SeparationDistance` などの名前）。
 
 カメラは (0, 0, -160) から原点を向いていて、移動範囲全体が画面に入ります。
 
@@ -411,5 +429,5 @@ Boids の実装にあたって参考にした資料です。
 
 ## 実行方法
 
-1. Unity Hub で `Unity6/`、`Unity7/`、`Unity6Job/`、`Unity6ECS/` のどれかを、表のバージョンの Unity で開きます。
+1. Unity Hub で `Unity6/`、`Unity7/`、`Unity6Job/`、`Unity6ECS/`、`Unity7ECS/` のどれかを、表のバージョンの Unity で開きます。
 2. `Assets/Scenes/BoidsScene.unity` を開いて Play します。
