@@ -58,7 +58,7 @@ ECS 版との違い：
 - `TransformRef` は `IComponentData` ではないので、`EntityQuery.ToComponentDataArray<T>` では配列にできません。また `SystemAPI.QueryBuilder().WithAll<TransformRef>()` はコンパイルエラー（SGQC001）になるので、クエリは `EntityQueryBuilder` で作っています。値は `SystemAPI.Query<TransformRef>()` か、`IJobEntity` の引数で読み書きします。
 - `InstantiateAsync` は、データコンポーネントの付いたプレハブを生成できません（`Cannot instantiate a GameObject hierarchy that has data components asynchronously` というエラーになります）。そのため、Cube のプレハブにはデータコンポーネントを付けず、生成後にコードで `CubeComponent` を付けています。
 - Enter Play Mode Options で、Play モードに入るときのドメインのリロードをオフにしています（ほかのプロジェクトはオン）。
-- まだ計測していません。
+- 計測結果は下の「計測結果（ECS for All 版）」を参照してください。
 
 ## パラメータ（`BoidsScene` の Boids オブジェクト）
 
@@ -189,6 +189,36 @@ Unity 6 の ECS 版（`Unity6ECS/`、Entities 1.5.0 と Entities Graphics 1.5.0�
 - **フレームレート**：Job 版と同じく、Play 開始から 10 秒以上たってから、20 秒ずつ 3 回計測した平均です。
 - **スクリプト処理時間**：既定の World の `BoidsSystem` を直接更新し（`SystemHandle.Update`）、続けて `EntityManager.CompleteAllTrackedJobs()` でジョブの完了を待つまでの時間を、Stopwatch で測りました。Job 版の「スケジュールから `Complete` まで」に当たります。計測の直前にも `CompleteAllTrackedJobs()` を呼び、ほかのジョブの待ち時間が入らないようにしています。30 フレーム分を 3 回繰り返した平均です。
 - Entities Journaling はオフでした。
+
+## 計測結果（ECS for All 版）
+
+Unity 7 の ECS for All 版（`Unity7ECS/`、7000.0.0b2、Entities 7.0.0）の結果です。Unity 6 の ECS 版と並べています。
+
+| 項目 | ECS 版（Unity 6） | ECS for All 版（Unity 7） |
+|---|---|---|
+| スクリプトの実行環境 | Mono 6.13 | .NET 10（CoreCLR） |
+| 処理の方法 | `ISystem` と `IJobEntity`（`ScheduleParallel`）+ Burst | 同じ（Burst 2.0.0） |
+| Cube | Entity（Entities Graphics で描画） | GameObject（データコンポーネントを付けて Entity としても扱う） |
+| フレームレート | 278.0 fps（3.60 ms/フレーム） | 225.6 fps（4.43 ms/フレーム） |
+| 1 フレーム分のスクリプト処理時間（平均） | 0.52 ms | 0.60 ms |
+
+- ECS for All 版は、Unity 6 の ECS 版よりフレームレートが約 2 割低く、スクリプト処理時間が約 15% 長くなりました。原因は調べていません。
+  - フレームレートの差には、Cube が GameObject か Entity か（描画の方法を含む）、Editor のバージョンの違いなどが含まれます（推測）。
+  - Unity 6 の ECS 版の計測は 2026-12-05、ECS for All 版は 2026-12-23 で、日が違います。
+- Unity 7 の GameObject 版（156.7 fps、3.9 ms）と比べると、フレームレートは約 1.4 倍、スクリプト処理時間は約 6.5 倍速いです。
+- 3 回の計測値は、フレームレートが 233.0 / 222.2 / 221.5 fps、スクリプト処理時間が 0.598 / 0.602 / 0.596 ms です。
+- **Burst の効果**：Burst の Enable Compilation をオフにして同じ手順で測ると、フレームレートは 220.9 fps、スクリプト処理時間は 0.81 ms（3 回の計測値は 0.815 / 0.806 / 0.822 ms）でした。Burst ありとの差は約 1.4 倍で、Unity 6 の ECS 版（10 倍以上）よりずっと小さくなりました。
+  - Burst をオフにしても遅くなりにくいのは、Burst なしのジョブを CoreCLR が速く実行できるためと考えられますが、確かめていません（推測）。Unity 7 の GameObject 版でも、CoreCLR によってスクリプト処理が大きく速くなっています（「Unity 6・6.7・7 の差の原因」を参照）。
+  - Unity 6 の ECS 版の値は、`BoidsSystem` を同じフレームで 30 回続けて更新する方法で測ったものなので、測り方が違います。
+
+### 計測方法と計測条件（ECS for All 版）
+
+- 2026-12-23 に計測。PC と、Burst と Jobs の設定は、ECS 版と同じです（Enable Compilation オン、Safety Checks オフ、Synchronous Compilation オン、Jobs Debugger オフ、Leak Detection は Enabled、ワーカースレッド 15 本）。計測後は元の設定に戻しています。
+- **フレームレートとスクリプト処理時間**：ECS 版と同じ方法です（Cube がそろってから 10 秒たってから 20 秒ずつ 3 回、`BoidsSystem` の `SystemHandle.Update` と `CompleteAllTrackedJobs()` を 30 フレーム分ずつ 3 回）。
+- **Burst が効いていることの確認**：`[BurstDiscard]` を付けたメソッドが呼ばれたかどうかを返す計測用のジョブを実行し、Enable Compilation がオンのときは Burst で、オフのときは Burst なしで動くことを確かめました。Editor.log に `blocked by a Windows code integrity policy` は出ていませんでした。
+- `Unity7ECS/` のビルドターゲットは Windows（ほかのプロジェクトは Android）で、Game ビューの解像度の一覧に 1280×720 がありません。計測中だけ 1280×720 を追加して使い、計測後に消しました。
+- `Unity7ECS/` では、Play モードに入るときのドメインのリロードがオフになっています（ほかのプロジェクトはオン）。
+- 計測用の一時スクリプトは、計測後に消しました。
 
 ## 計測結果（体数を変えたとき）
 
