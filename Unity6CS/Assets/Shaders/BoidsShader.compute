@@ -1,0 +1,142 @@
+#pragma kernel CSMain
+
+#define GROUP_SIZE 64
+
+struct BoidsData
+{
+    float3 currentPosition;
+    float3 currentVelocity;
+};
+
+static const float epsilon = 1e-6;
+
+StructuredBuffer<BoidsData> Input;
+RWStructuredBuffer<BoidsData> Output;
+
+int count;
+float deltaTime;
+float SeparationDistance;
+float AlignmentDistance;
+float CohesionDistance;
+float SeparationCoefficient;
+float AlignmentCoefficient;
+float CohesionCoefficient;
+float WallAvoidanceCoefficient;
+float SpaceScale;
+float MaxSpeed;
+float MinSpeed;
+
+groupshared BoidsData Shared[GROUP_SIZE];
+
+static float3 ClampSpeed(float3 velocity, float maxSpeed, float minSpeed)
+{
+    float speed = length(velocity);
+
+    if (speed > maxSpeed)
+    {
+        velocity *= maxSpeed / speed;
+    }
+    else if (speed < minSpeed && speed > epsilon)
+    {
+        velocity *= minSpeed / speed;
+    }
+
+    return velocity;
+}
+
+[numthreads(GROUP_SIZE,1,1)]
+void CSMain (uint3 id : SV_DispatchThreadID, uint groupIndex : SV_GroupIndex)
+{
+    const uint index = id.x;
+    const float3 position = Input[index].currentPosition;
+
+    float3 separationSum = float3(0.0, 0.0, 0.0);
+    float3 alignmentSum = float3(0.0, 0.0, 0.0);
+    float3 cohesionSum = float3(0.0, 0.0, 0.0);
+    float separationCount = 0;
+    float alignmentCount = 0;
+    float cohesionCount = 0;
+    float3 acceleration = float3(0.0, 0.0, 0.0);
+
+    for (int i = 0; i < count; i += GROUP_SIZE)
+    {
+        const int k = i + groupIndex;
+        Shared[groupIndex] = Input[min(k, count - 1)];
+        GroupMemoryBarrierWithGroupSync();
+
+        for (int j = 0; j < GROUP_SIZE; j++)
+        {
+            const int other = i + j;
+
+            if (other >= count || other == (int)index)
+            {
+                continue;
+            }
+
+            float3 cubePosition = Shared[j].currentPosition;
+            float3 diff = position - cubePosition;
+            float sqrLength = dot(diff, diff);
+            float length = sqrt(sqrLength);
+
+            if (length < SeparationDistance && sqrLength > epsilon)
+            {
+                separationSum += diff / sqrLength;
+                separationCount++;
+            }
+
+            if (length < AlignmentDistance)
+            {
+                alignmentSum += Shared[j].currentVelocity;
+                alignmentCount++;
+            }
+
+            if (length < CohesionDistance)
+            {
+                cohesionSum += cubePosition;
+                cohesionCount++;
+            }
+        }
+
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    if (index >= (uint)count)
+    {
+        return;
+    }
+
+    if (separationCount > 0)
+    {
+        acceleration += separationSum * SeparationCoefficient;
+    }
+
+    if (alignmentCount > 0)
+    {
+        float3 meanVelocity = alignmentSum / alignmentCount;
+        acceleration += (meanVelocity - Input[index].currentVelocity) * AlignmentCoefficient;
+    }
+
+    if (cohesionCount > 0)
+    {
+        float3 meanPos = cohesionSum / cohesionCount;
+        float3 toward = meanPos - position;
+        acceleration += toward * CohesionCoefficient;
+    }
+
+    float3 avoidance = float3(0.0, 0.0, 0.0);
+    avoidance.x = (position.x < -SpaceScale) ? avoidance.x + 1.0f : avoidance.x;
+    avoidance.x = (position.x > SpaceScale) ? avoidance.x - 1.0f : avoidance.x;
+    avoidance.y = (position.y < -SpaceScale) ? avoidance.y + 1.0f : avoidance.y;
+    avoidance.y = (position.y > SpaceScale) ? avoidance.y - 1.0f : avoidance.y;
+    avoidance.z = (position.z < -SpaceScale) ? avoidance.z + 1.0f : avoidance.z;
+    avoidance.z = (position.z > SpaceScale) ? avoidance.z - 1.0f : avoidance.z;
+
+    acceleration += avoidance * WallAvoidanceCoefficient;
+
+    float3 velocity = Input[index].currentVelocity;
+
+    velocity += acceleration * deltaTime;
+    velocity = ClampSpeed(velocity, MaxSpeed, MinSpeed);
+    Output[index].currentVelocity = velocity;
+    Output[index].currentPosition = position + velocity * deltaTime;
+}
