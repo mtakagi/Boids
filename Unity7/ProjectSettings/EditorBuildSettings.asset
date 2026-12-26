@@ -6,7 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/BoidsScene.unity
+    path: Assets/GameObject/GameObjectScene.unity
+    guid: f3f5101cd8a5474096298522cefc9170
+  - enabled: 1
+    path: Assets/Job/JobScene.unity
+    guid: a3755f59e3224b5cb103614eb870ae7a
+  - enabled: 1
+    path: Assets/ECS/ECSScene.unity
+    guid: 081a5bf75cc74ff98c6aa3ced33a2c74
+  - enabled: 1
+    path: Assets/ECSForAll/ECSForAllScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
+  - enabled: 1
+    path: Assets/ComputeShader/ComputeShaderScene.unity
+    guid: 4613048e204641169a2799d1127df6a1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
