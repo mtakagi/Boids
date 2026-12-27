@@ -83,3 +83,7 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# textlint（npm）
+node_modules/
+.textlintcache

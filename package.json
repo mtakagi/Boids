@@ -1,0 +1,28 @@
+{
+  "name": "boids",
+  "version": "1.0.0",
+  "description": "Unity 7 の **ECS for All** を使うと、GameObject を維持したまま群れのシミュレーションをどれだけ高速化できるかを調べます。群れの動きを再現する Boids を、Unity 6 では 4 通り、Unity 7 では ECS for All を加えた 5 通りの方法で実装しました。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mtakagi/Boids.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/mtakagi/Boids/issues"
+  },
+  "homepage": "https://github.com/mtakagi/Boids#readme",
+  "devDependencies": {
+    "@textlint-ja/textlint-rule-preset-ai-writing": "^1.7.2",
+    "textlint": "^15.8.0"
+  }
+}
