@@ -1,6 +1,6 @@
 # Boids
 
-Unity 7 の **ECS for All** を使うと、GameObject を維持したまま群れのシミュレーションをどれだけ高速化できるかを調べます。群れの動きを再現する Boids を、Unity 6 では 4 通り、Unity 7 では ECS for All を加えた 5 通りの方法で実装しました。
+Unity 7 の **ECS for All** では、GameObject を Entity としてもクエリやジョブから扱えます。これを使うと、GameObject を維持したまま群れのシミュレーションをどれだけ高速化できるかを調べます。群れの動きを再現する Boids を、Unity 6 では 4 通り、Unity 7 では ECS for All を加えた 5 通りの方法で実装しました。
 
 **Unity 7 の Editor で 1000 体を動かすと、GameObject 版は 152.7 fps、ECS for All 版は 252.4 fps、ECS 版は 300.2 fps でした。** ECS for All 版のフレームレートは GameObject 版の約 1.65 倍で、ECS 版より約 16% 低い結果です。
 
@@ -22,7 +22,7 @@ Unity 7 の **ECS for All** を使うと、GameObject を維持したまま群�
 | ECS for All | — | **252.4 fps（3.96 ms）** |
 | Compute Shader | 382.6 fps（2.61 ms） | 338.6 fps（2.95 ms） |
 
-両バージョンで最もフレームレートが高かったのは Compute Shader 版です。Unity 6 から Unity 7 にかけて、GameObject 版ではフレームレートが上がり、Job 版では約 4%、ECS 版と Compute Shader 版ではそれぞれ約 12% 下がりました。
+両バージョンで最もフレームレートが高かったのは Compute Shader 版です。Unity 6 から Unity 7 にかけて、GameObject 版のフレームレートは 18.0 fps から 152.7 fps に上がりました。Job 版では約 4%、ECS 版と Compute Shader 版ではそれぞれ約 12% 下がりました。
 
 ### スクリプト処理時間
 
@@ -108,7 +108,7 @@ Unity 7 の ECS for All 版は、GameObject 版の約 6 分の 1 の時間で更
 
 1000 体の Cube（GameObject）がそれぞれ `Update` を実行します。
 
-- `Boids.cs`：Cube を `count` 体生成し、各 Cube にパラメータを渡します。`[DefaultExecutionOrder(-100)]` を指定し、毎フレーム、各 Cube の更新前に全 Cube の位置を配列に書き出し、速度の配列（読み取り用と書き込み用）を入れ替えます。
+- `Boids.cs`：Cube を `count` 体生成し、各 Cube にパラメータを渡します。`[DefaultExecutionOrder(-100)]` を指定しています。毎フレーム、各 Cube の更新前に、全 Cube の位置を配列に書き出し、読み取り用と書き込み用の速度の配列を入れ替えます。
 - `Cube.cs`：前フレームの位置と速度を配列から読み、全 Cube との距離を調べて（O(N²)）、次の力を計算します。新しい速度は書き込み用の配列に、新しい位置は自分の Transform に書きます。
   - 分離：近いほど強く押し返す（差 ÷ 距離² の合計）
   - 整列：周りの平均速度と自分の速度の差
@@ -137,8 +137,8 @@ GameObject 版と同じ計算を、Job System と Burst で並列に行います
 同じ計算を、Entities（ECS）のシステムとジョブで行います。Cube は Entity で、Entities Graphics で描画します。
 
 - `Boids.cs`：パラメータを持つ MonoBehaviour と、その Baker です。Baker が、パラメータと Cube のプレハブを `BoidsComponent` にして Entity に付けます。
-- `CubeSpawnSystem.cs`：`BoidsComponent` ができたら、Cube を `count` 体生成して格子状に配置し、システム自身を無効にします（実行は 1 回のみ）。
-- `BoidsSystem.cs`：最初の更新で、全 Cube の位置と速度を `NativeArray<float3>` に用意します（初速度は `Unity.Mathematics.Random` で決めます）。毎フレーム、`CubeJob` を `ScheduleParallel` でスケジュールし、読み取り用と書き込み用の配列を入れ替えます。
+- `CubeSpawnSystem.cs`：`BoidsComponent` ができたら、Cube を `count` 体生成して格子状に配置し、システム自身を無効にします。実行は 1 回だけです。
+- `BoidsSystem.cs`：最初の更新で、全 Cube の位置と速度を `NativeArray<float3>` に用意します。初速度は `Unity.Mathematics.Random` で決めます。毎フレーム、`CubeJob` を `ScheduleParallel` でスケジュールし、読み取り用と書き込み用の配列を入れ替えます。
 - `Cube.cs`：`IJobEntity` を実装した `CubeJob`（`[BurstCompile]`）です。1 体分の計算は GameObject 版と同じで、新しい位置を `LocalTransform` に書きます。
 
 Unity 7（Entities 7.0.0）でも、同じコードのまま SubScene と Baker で動きます。
@@ -151,15 +151,15 @@ Unity 7（Entities 7.0.0）でも、同じコードのまま SubScene と Baker 
 Unity 7 の ECS for All を使い、ECS 版と同じシステムとジョブで計算します。Cube は GameObject のままで、Entity としてもクエリやジョブから扱えます。SubScene と Baker は使っていません。
 
 - `Boids.cs`：`count`、`space`、Cube のプレハブを持つ MonoBehaviour です。`InstantiateAsync` で Cube を `count` 体生成して格子状に置き、各 Cube にデータコンポーネント `CubeComponent` を付けます（`AddComponentData`）。ほかのパラメータは、シーンの Boids オブジェクトに付けたデータコンポーネント `BoidsComponent` に Inspector で設定します。
-- `BoidsSystem.cs`：ECS 版と同じです。最初の更新で、全 Cube の位置を `TransformRef.LocalPosition` から読んで `NativeArray<float3>` に用意します。
+- `BoidsSystem.cs`：毎フレームの処理は ECS 版と同じです。最初の更新では、全 Cube の位置を `TransformRef.LocalPosition` から読んで `NativeArray<float3>` に用意します。
 - `Cube.cs`：ECS 版と同じ `CubeJob`（`IJobEntity`、`[BurstCompile]`）です。新しい位置を `TransformRef.LocalPosition` に書きます。
 
 ECS 版との違い：
 
 - `TransformRef` は `IComponentData` ではないので、`EntityQuery.ToComponentDataArray<T>` では配列にできません。また `SystemAPI.QueryBuilder().WithAll<TransformRef>()` はコンパイルエラー（SGQC001）になるので、クエリは `EntityQueryBuilder` で作っています。値は `SystemAPI.Query<TransformRef>()` か、`IJobEntity` の引数で読み書きします。
-- `InstantiateAsync` は、データコンポーネントの付いたプレハブを生成できません（`Cannot instantiate a GameObject hierarchy that has data components asynchronously` というエラーになります）。そのため、Cube のプレハブにはデータコンポーネントを付けず、生成後にコードで `CubeComponent` を付けています。
+- `InstantiateAsync` は、データコンポーネントの付いたプレハブを生成できません。`Cannot instantiate a GameObject hierarchy that has data components asynchronously` というエラーになります。そのため、Cube のプレハブにはデータコンポーネントを付けず、生成後にコードで `CubeComponent` を付けています。
 - シーンに保存したデータコンポーネントは、型の名前空間とアセンブリ名で参照されます。名前空間やアセンブリを変えたときは、シーンの参照も合わせる必要があります。
-- Play 中に、`'EcsForAllBoids.BoidsSystem' creates a query during OnUpdate` という警告が出ます（`OnUpdate` の中で `EntityQueryBuilder` からクエリを作っているため）。
+- `OnUpdate` の中で `EntityQueryBuilder` からクエリを作っているため、Play 中に `'EcsForAllBoids.BoidsSystem' creates a query during OnUpdate` という警告が出ます。
 
 </details>
 
@@ -194,26 +194,31 @@ ECS 版では、SubScene の Boids オブジェクトにパラメータを設定
 
 ## 計測方法
 
-- **フレームレート**：Cube が 1000 体そろった後、10 秒待って、20 秒ずつ 3 回計測した平均です。
-- **スクリプト処理時間**：以下の処理を直接呼び出して `Stopwatch` で測り、30 フレーム分を 3 回繰り返した平均です。
+- フレームレートは、Cube が 1000 体そろった後、10 秒待って、20 秒ずつ 3 回計測した平均です。
+- スクリプト処理時間は、以下の処理を直接呼び出して `Stopwatch` で測り、30 フレーム分を 3 回繰り返した平均です。
   - GameObject 版：`Boids.Update` と 1000 体分の `Cube.Update`
   - Job 版：`Boids.Update`（ジョブのスケジュールから `Complete` まで）
-  - ECS 版と ECS for All 版：既定の World の `BoidsSystem` の `SystemHandle.Update` と、続けて呼ぶ `EntityManager.CompleteAllTrackedJobs()`（計測の直前にも `CompleteAllTrackedJobs()` を呼ぶ）
+  - ECS 版と ECS for All 版：既定の World の `BoidsSystem` の `SystemHandle.Update` と、続けて呼ぶ `EntityManager.CompleteAllTrackedJobs()`。計測の直前にも `CompleteAllTrackedJobs()` を呼ぶ
   - Compute Shader 版：`Boids.Update`
 
 ### 計測環境
 
-- Editor の Play モードで計測（Player ビルドではないため、Editor 自体の処理も含む）。Editor のコード最適化はいずれも Release
+- Editor の Play モードで計測。Player ビルドではないため、Editor 自体の処理も含む。Editor のコード最適化はいずれも Release
 - CPU：Intel Core Ultra 7 255H、GPU：NVIDIA GeForce RTX 4050 Laptop GPU
 - VSync オフ、フレームレートの上限なし、解像度 1280×720
 - ジョブのワーカースレッド数（`JobsUtility.JobWorkerCount`）：15
-- `Unity7/` では、Play モードに入るときのドメインのリロードがオフになっています（`Unity6/` はオン）。もとの `Unity7ECS/` の設定をそのまま使っています。
+- `Unity7/` では、Play モードに入るときのドメインのリロードがオフになっています（`Unity6/` はオン）。プロジェクトを統合する前の `Unity7ECS/` の設定をそのまま使っています。
 
 <details>
 <summary>Burst と Jobs の設定、計測順、Editor の一時設定</summary>
 
-- **Burst と Jobs の設定**：1 つのプロジェクトの中で版ごとに設定を変えないよう、すべての版を同じ設定で測りました（Enable Compilation オン、Safety Checks オフ、Synchronous Compilation オン、Jobs Debugger オフ、Leak Detection は Enabled）。統合前の GameObject 版は、Burst のないプロジェクトで既定の設定で測っていたので、条件が少し違います。計測後は元の設定に戻しています。
-- **Burst が効いていることの確認**：`[BurstDiscard]` を付けたメソッドが呼ばれたかどうかを返す計測用のジョブを、計測のたびに実行し、すべて Burst で動いていました。Editor.log に `blocked by a Windows code integrity policy` は出ていませんでした。
+- 1 つのプロジェクトの中で版ごとに Burst と Jobs の設定を変えないよう、すべての版を次の設定で測りました。
+  - Burst：Enable Compilation オン、Safety Checks オフ、Synchronous Compilation オン
+  - Jobs Debugger：オフ
+  - Leak Detection：Enabled
+- 計測後は、Burst と Jobs を元の設定に戻しています。
+- プロジェクトを統合する前の GameObject 版は、Burst のないプロジェクトで既定の設定で測っていたので、条件が少し違います。
+- ジョブが Burst で動いていることを確かめるため、`[BurstDiscard]` を付けたメソッドが呼ばれたかどうかを返す計測用のジョブを、計測のたびに実行しました。すべて Burst で動いていました。Editor.log に `blocked by a Windows code integrity policy` は出ていませんでした。
 - Editor は 1 つずつ開き、Unity 6（GameObject 版 → Job 版 → ECS 版 → Compute Shader 版）、Unity 7（GameObject 版 → Job 版 → ECS 版 → ECS for All 版 → Compute Shader 版）の順に計測しました。
 - Editor をバックグラウンドで動かすため、計測中は Pipeline パッケージの自動ティック（間隔 0 ms）と Run In Background をオンにし、計測後に戻しました。
 - Unity 7 では Game ビューの解像度一覧に 1280×720 がないため、計測中だけ追加し、計測後に削除しました。
@@ -228,7 +233,7 @@ ECS 版では、SubScene の Boids オブジェクトにパラメータを設定
 
 - ECS 版と ECS for All 版のシーン（パスが `Assets/ECS` で始まるシーン）では、既定の World をそのまま作ります。
 - ほかの版のシーンでは、`BoidsBootstrap` でシステムを追加せずに既定の World を作ります。この World は PlayerLoop に入りません。
-  - Play 中に確かめると、Unity 6 ではシステム 0 個、Unity 7 ではシステム 5 個の World が 1 つだけあり、どちらも PlayerLoop に Entities の更新は入っていませんでした（ECS 版のシーンでは 3 つ入ります）。Unity 7 の 5 個のシステムが何かは調べていません。
+  - Play 中に確かめると、Unity 6 ではシステム 0 個、Unity 7 ではシステム 5 個の World が 1 つだけあり、どちらも PlayerLoop に Entities の更新は入っていませんでした。ECS 版のシーンでは 3 つ入ります。Unity 7 の 5 個のシステムが何かは調べていません。
 
 </details>
 
